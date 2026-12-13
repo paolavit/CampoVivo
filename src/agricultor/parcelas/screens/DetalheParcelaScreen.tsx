@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { AppText } from '../../../components/AppText';
@@ -13,28 +14,39 @@ import { LinkParcela, MedicaoParcela } from '../components/CartoesParcela';
 import { ParcelaIcon } from '../components/ParcelaIcon';
 import { empresaDemonstracao, hectares, p01, p04, quintaDaVeiga } from '../constants/demonstracao';
 import { useParcelas } from '../hooks/useParcelas';
+import { useCampos } from '../../campos/hooks/useCampos';
+import type { ParcelaLocal } from '../context/ParcelasContext';
 
 const fotografia = require('../../../assets/parcelas/fotografia.png');
 
-export function DetalheParcelaScreen({ previa = 'cultivada' }: { previa?: 'cultivada' | 'livre' | 'eliminar' }) {
+export function DetalheParcelaScreen({ previa = 'cultivada', campoId = quintaDaVeiga.id, parcelaId = previa === 'livre' ? p04.id : p01.id }: { previa?: 'cultivada' | 'livre' | 'eliminar'; campoId?: string; parcelaId?: string }) {
+  const navegacao = useNavegacao();
   const [confirmacao, setConfirmacao] = useState(previa === 'eliminar');
-  const { registrarDTO } = useParcelas();
-  const livre = previa === 'livre';
-  const parcela = livre ? p04 : p01;
+  const { parcelasLocais, eliminarParcela } = useParcelas();
+  const { campos } = useCampos();
+  const campo = campos.find(item => item.id === campoId) ?? quintaDaVeiga;
+  const parcela = parcelasLocais.find(item => item.id === parcelaId) ?? { ...(previa === 'livre' ? p04 : p01), campoId };
+  const livre = !parcela.plantacaoId;
+  const rota = { campoId, parcelaId };
+  const abrirQr = () => navegacao.abrir({ nome: 'codigoQr', ...rota });
+  const abrirEdicao = () => navegacao.abrir({ nome: 'editarParcela', ...rota });
   const contexto = livre ? 'Em pousio' : empresaDemonstracao;
   const fechar = () => setConfirmacao(false);
 
   return (
     <>
-      <CamposScreen title={`${parcela.id} · ${parcela.nome}`} subtitle={`${quintaDaVeiga.nome} · ${hectares(parcela.area)} · ${contexto}`} detalhe>
-        <AbasParcela selecionada="Visão geral" />
-        {livre ? <ParcelaLivre /> : <ParcelaCultivada />}
+      <CamposScreen title={`${parcela.id} · ${parcela.nome}`} subtitle={`${campo.nome} · ${hectares(parcela.area)} · ${contexto}`} detalhe onOpcoes={() => setConfirmacao(true)}>
+        <AbasParcela selecionada="Visão geral" {...rota} />
+        {livre && <AppText variant="caption" accessibilityRole="button" color={colors.primaryMain} onPress={abrirEdicao}>Editar parcela</AppText>}
+        {livre
+          ? <ParcelaLivre parcela={parcela} abrirQr={abrirQr} />
+          : <ParcelaCultivada parcela={parcela} abrirQr={abrirQr} abrirEdicao={abrirEdicao} eliminar={() => setConfirmacao(true)} />}
       </CamposScreen>
       {confirmacao && (
         <PainelCampo title="Eliminar parcela?" fechar={fechar}>
-          <AppText>Vai eliminar P01 · Batatas da Quinta da Veiga. O código QR afixado no campo deixa de funcionar.</AppText>
-          <Notice tone="danger" textVariant="caption" icon={<ParcelaIcon name="avisoEliminar" />}>A plantação ativa (Batatas) e 1 tarefa pendente de João Martins serão eliminadas.</Notice>
-          <Button label="Eliminar parcela" variant="danger" icon={<ParcelaIcon name="eliminar" />} onPress={() => { registrarDTO('eliminarParcela', { parcelaId: p01.id }); fechar(); }} />
+          <AppText>Vai eliminar {parcela.id} · {parcela.nome} de {campo.nome}. O código QR afixado no campo deixa de funcionar.</AppText>
+          {!livre && <Notice tone="danger" textVariant="caption" icon={<ParcelaIcon name="avisoEliminar" />}>A plantação ativa será removida da parcela.</Notice>}
+          <Button label="Eliminar parcela" variant="danger" icon={<ParcelaIcon name="eliminar" />} onPress={() => { eliminarParcela(parcelaId); fechar(); navegacao.mostrarParcelas(campoId, parcelaId); }} />
           <Button label="Cancelar" variant="outline" onPress={fechar} />
         </PainelCampo>
       )}
@@ -42,15 +54,20 @@ export function DetalheParcelaScreen({ previa = 'cultivada' }: { previa?: 'culti
   );
 }
 
-function ParcelaCultivada() {
+function ParcelaCultivada({ parcela, abrirQr, abrirEdicao, eliminar }: {
+  parcela: ParcelaLocal; abrirQr: () => void; abrirEdicao: () => void; eliminar: () => void;
+}) {
+  const { substituir, abrir, abrirAba } = useNavegacao();
+  const rota = { campoId: parcela.campoId, parcelaId: parcela.id };
   return (
     <>
       <View style={styles.photo}>
         <Image source={fotografia} style={styles.photoImage} resizeMode="cover" />
       </View>
       <Card style={styles.card}>
-        <View style={styles.between}><AppText variant="subtitle">Plantação atual</AppText><StatusBadge label="Saudável" tone="success" /></View>
-        <AppText variant="action">Batatas · Crescimento vegetativo</AppText>
+        <AppText variant="subtitle" accessibilityRole="button" onPress={() => abrir({ nome: 'editarPlantacao', ...rota })}>Plantação atual</AppText>
+        <View style={styles.between}><AppText variant="action">{parcela.nome}</AppText><StatusBadge label="Saudável" tone="success" /></View>
+        <AppText variant="action">{parcela.fase}</AppText>
         <View style={styles.row}>
           <View style={styles.grow}><AppText>Plantada em</AppText><AppText>12 ago. 2026</AppText></View>
           <View style={styles.grow}><AppText>Colheita prevista</AppText><AppText>20 nov. 2026</AppText></View>
@@ -65,30 +82,32 @@ function ParcelaCultivada() {
       </View>
       <AppText variant="caption" color={colors.secondary}>Última leitura 09:30 · Dados simulados</AppText>
       <Card style={styles.card}>
-        <LinkParcela titulo="Estatísticas" descricao="Sensores e evolução do crescimento" icon="estatisticas" />
+        <LinkParcela titulo="Estatísticas" descricao="Sensores e evolução do crescimento" icon="estatisticas" onPress={() => substituir({ nome: 'estatisticas', ...rota })} />
         <View style={styles.divider} />
-        <LinkParcela titulo="Tarefas da parcela" descricao="Regar · João Martins · Hoje, 16:00" icon="seta" />
+        <LinkParcela titulo="Tarefas da parcela" descricao="Regar · João Martins · Hoje, 16:00" icon="seta" onPress={() => abrirAba('tarefas')} />
         <View style={styles.divider} />
-        <LinkParcela titulo="Código QR" descricao="Descarregar, partilhar ou imprimir" icon="tarefas" />
+        <LinkParcela titulo="Código QR" descricao="Descarregar, partilhar ou imprimir" icon="tarefas" onPress={abrirQr} />
       </Card>
-      <Button label="Ver código QR da parcela" variant="soft" icon={<ParcelaIcon name="qr" />} />
-      <Button label="Editar parcela" variant="outline" icon={<ParcelaIcon name="menu" />} />
+      <Button label="Ver código QR da parcela" onPress={abrirQr} variant="soft" icon={<ParcelaIcon name="qr" />} />
+      <Button label="Editar parcela" onPress={abrirEdicao} variant="outline" icon={<ParcelaIcon name="menu" />} />
       <View style={styles.between}>
         <AppText variant="caption" color={colors.secondary}>Menu da parcela</AppText>
-        <AppText variant="caption" color={colors.dangerText} accessibilityRole="button" accessibilityState={{ disabled: true }}>Eliminar parcela · ⋯</AppText>
+        <AppText variant="caption" color={colors.dangerText} accessibilityRole="button" onPress={eliminar}>Eliminar parcela · ⋯</AppText>
       </View>
     </>
   );
 }
 
-function ParcelaLivre() {
+function ParcelaLivre({ parcela, abrirQr }: { parcela: ParcelaLocal; abrirQr: () => void }) {
+  const { abrir, substituir, abrirAba } = useNavegacao();
+  const rota = { campoId: parcela.campoId, parcelaId: parcela.id };
   return (
     <>
       <Card style={styles.emptyCard}>
         <View style={styles.emptyIcon}><ParcelaIcon name="vazia" /></View>
         <AppText variant="subtitle" style={styles.center}>Sem plantação ativa</AppText>
         <AppText color={colors.secondary} style={styles.center}>Crie uma plantação para começar a acompanhar o crescimento, os sensores e as tarefas desta parcela.</AppText>
-        <Button label="Criar plantação" icon={<ParcelaIcon name="criarPlantacao" />} />
+        <Button label="Criar plantação" onPress={() => abrir({ nome: 'editarPlantacao', ...rota, criar: true })} icon={<ParcelaIcon name="criarPlantacao" />} />
       </Card>
       <Notice tone="info" textVariant="caption" icon={<ParcelaIcon name="info" />}>Cada parcela só pode ter uma plantação de cada vez, com um tipo de cultivo.</Notice>
       <View style={styles.row}>
@@ -97,11 +116,11 @@ function ParcelaLivre() {
       </View>
       <Card style={styles.card}><AppText variant="action">Última plantação</AppText><AppText variant="caption" color={colors.secondary}>Milho · colhida a 02 set. 2026 · 8,1 t</AppText></Card>
       <Card style={styles.card}>
-        <LinkParcela titulo="Código QR da parcela" descricao="Imprimir e afixar no campo" icon="qrLivre" />
+        <LinkParcela titulo="Código QR da parcela" descricao="Imprimir e afixar no campo" icon="qrLivre" onPress={abrirQr} />
         <View style={styles.divider} />
-        <LinkParcela titulo="Histórico de plantações" descricao="3 plantações anteriores" icon="historico" />
+        <LinkParcela titulo="Histórico de plantações" descricao="3 plantações anteriores" icon="historico" onPress={() => substituir({ nome: 'historico', ...rota })} />
         <View style={styles.divider} />
-        <LinkParcela titulo="Atribuir tarefa" descricao="Ex.: preparar o solo, lavrar" icon="atribuir" />
+        <LinkParcela titulo="Atribuir tarefa" descricao="Ex.: preparar o solo, lavrar" icon="atribuir" onPress={() => { abrirAba('tarefas'); abrir({ nome: 'criarTarefa' }); }} />
       </Card>
     </>
   );

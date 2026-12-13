@@ -11,17 +11,17 @@ Aplicativo React Native com Expo e TypeScript. Inclui uma galeria de componentes
 
 A galeria usa `useState` e `useEffect`. Os exemplos ficam em memória durante a execução.
 
-## Selecionar uma prévia
+## Navegação do Agricultor
 
-No `App.tsx`, deixe somente uma opção descomentada entre todos os fluxos, dentro dos Providers aninhados `AcessoProvider`, `CamposProvider`, `ParcelasProvider`, `AgricultorProvider`, `OperadorProvider` e `AdministradorProvider`. Todas as telas e variantes de Acesso, Campos, Parcelas, Plantações, Tarefas, Equipa, Conta, Operador, Administrador e galeria continuam disponíveis por comentário.
+O app abre em **Boas-vindas**. Escolha **Entrar** para o fluxo principal com os campos de demonstração ou **Criar conta empresarial** para o registo e a criação do primeiro campo. As telas e os modais são ligados em `src/navegacao/FluxosAgricultor.tsx`. Os módulos de Operador, Administrador e a galeria continuam no código como prévias isoladas.
 
 ## Sprint 1 — Acesso
 
 As oito telas/estados de Acesso estão em `src/acesso/screens/`, com um componente de tela por arquivo e o erro de login como variante de `EntrarScreen`.
 
-Os formulários usam `useState`, validam os dados e registram DTOs tipados em memória usando `useContext`. O reenvio de email usa `useEffect` para o temporizador com limpeza. Não há backend, navegação ou persistência. Dados pessoais e empresa são submissões independentes.
+Os formulários usam `useState`, validam os dados e registram DTOs tipados em memória usando `useContext`. O reenvio de email usa `useEffect` para o temporizador com limpeza. Os formulários de dados pessoais e empresa geram DTOs distintos e avançam após cada validação. Os fluxos são executados com estado em memória.
 
-Inspecione `ultimosDTOs` no estado de `AcessoProvider` pelo React DevTools. A submissão registra o DTO sem apresentar avisos técnicos. Nenhuma senha é impressa no console. As telas de sucesso usam dados fictícios; suas mensagens não representam operações reais.
+Inspecione `ultimosDTOs` no estado de `AcessoProvider` pelo React DevTools. A submissão registra o DTO sem apresentar avisos técnicos. Nenhuma senha é impressa no console. As telas de confirmação exibem os dados da submissão local.
 
 Consulte [REGRAS_DESENVOLVIMENTO.md](./REGRAS_DESENVOLVIMENTO.md) para as regras da Sprint, exemplos dos hooks, contratos e checklist das próximas telas.
 
@@ -31,9 +31,9 @@ Os nove estados do Figma estão em oito telas em `src/agricultor/screens/`: Tare
 
 Os formulários normais começam com os textos vazios. Seletores funcionam dentro da tela; confirmar aplica a escolha, cancelar preserva o valor anterior. Tarefas permite filtrar por estado; Equipa permite pesquisar por nome/email e selecionar um operador. Notificações permite filtrar e marcar como lidas, atualizando também o contador de Perfil em memória. A data de referência das fixtures é 11/10/2026.
 
-`AgricultorProvider` guarda `ultimosDTOs` (`criacaoTarefa`, `registoOperador`, `leituraNotificacoes`) e `notificacoes`. Inspecione esse estado no React DevTools, sem imprimir senhas. Submissões válidas não navegam nem acrescentam tarefas ou operadores às listas. Cada confirmação usa fixtures próprias e não exige submissão anterior. Recarregar o app reinicia todos os dados.
+`AgricultorProvider` guarda `ultimosDTOs` (`criacaoTarefa`, `registoOperador`, `leituraNotificacoes`) e `notificacoes`. Inspecione esse estado no React DevTools, sem imprimir senhas. Submissões válidas abrem a confirmação e acrescentam a tarefa ou o operador à lista em memória. Recarregar o app reinicia todos os dados.
 
-Os links entre telas e as opções Editar/Terminar sessão permanecem sem ação. A conferência dos formulários de edição em outros fluxos está registrada em [PENDENCIAS.md](./PENDENCIAS.md).
+Terminar sessão volta a Boas-vindas. Os botões de edição do perfil aguardam as respectivas telas. A conferência dos formulários de edição em outros fluxos está registrada em [PENDENCIAS.md](./PENDENCIAS.md).
 
 O módulo segue as mesmas pastas por responsabilidade de Acesso, com contratos independentes e sem dependência dos componentes internos de Acesso. Os ícones vetoriais de Agricultor estão em `src/agricultor/assets/icons.ts` e são renderizados com `react-native-svg`, já instalado.
 
@@ -52,17 +52,17 @@ Os componentes genéricos permanecem em `src/components/`, o tema em `src/theme.
 
 ## Sprint 1 — Agricultor · Campos e mapa
 
-As prévias **04 · Os seus campos** até **07b · Eliminar campo** estão disponíveis no `App.tsx`. A tela **07 · Editar campo** também tem uma variante de criação com o formulário vazio.
+A tela Os seus campos abre a lista ou o estado vazio. Adicionar campo abre o formulário em branco.
 
-O módulo está em `src/agricultor/campos/`. Listas, mapas e indicadores usam dados locais fictícios. Guardar um campo, confirmar coordenadas ou confirmar a eliminação registra o DTO em `ultimosDTOs` do `CamposProvider`, inspecionável no React DevTools. Os painéis 07a e 07b abrem diretamente pela seleção no `App.tsx`. A lista demonstrativa permanece disponível após as submissões.
+O módulo está em `src/agricultor/campos/`. Listas, mapas e indicadores usam dados locais fictícios. Guardar um campo, confirmar coordenadas ou confirmar a eliminação registra o DTO em `ultimosDTOs` do `CamposProvider`, inspecionável no React DevTools. Os painéis de coordenadas e eliminação abrem sobre o formulário de campo.
 
 Os assets do Figma ficam em `src/assets/campos/`. Execute `node scripts/prepare-campos-assets.cjs` após alterar os SVGs originais.
 
 ## Sprint 1 — Agricultor · Parcelas e plantações
 
-Estão disponíveis no `App.tsx` as telas **08 a 14b** e a variante de criação de **10 · Editar parcela**. Os painéis **09c** e **11** abrem diretamente pela seleção da prévia.
+O detalhe do campo abre Parcelas. A confirmação de eliminação e o QR abrem sobre a página de origem.
 
-O módulo está em `src/agricultor/parcelas/`. Os formulários e confirmações registram o último DTO válido por ação em `ParcelasProvider.ultimosDTOs`, inspecionável no React DevTools. O QR, as leituras e o histórico são ilustrativos. Na prévia **14b**, selecione P04 para testar a criação numa parcela livre.
+O módulo está em `src/agricultor/parcelas/`. Os formulários e confirmações registram o último DTO válido por ação em `ParcelasProvider.ultimosDTOs`, inspecionável no React DevTools. O QR, as leituras e o histórico são ilustrativos. Abra P04 para testar a criação numa parcela livre.
 
 Os assets de Parcelas ficam em `src/assets/parcelas/`. Execute `node scripts/prepare-parcelas-assets.cjs` após alterar os SVGs originais.
 
@@ -83,7 +83,7 @@ Não há `fetch` nem backend: os pedidos só descrevem o que seria enviado. Segu
 
 **Formulários.** Os ecrãs 24 e 24b começam vazios; `<ObservacaoScreen demonstrarPreenchido />` e `<ConcluirTarefaScreen demonstrarPreenchido />` mostram o estado do Figma. A data de colheita rejeita dias impossíveis (31/02), trata anos bissextos e segue no DTO como `YYYY-MM-DD` (ou `null`).
 
-**Câmara (ecrã 22).** `LerCodigoQrScreen` usa `CameraView` do `expo-camera` só para códigos QR, com `useCameraPermissions`. O estado 22a pede a permissão real; a recusa mostra "Permitir acesso à câmara" e a recusa definitiva mostra "Abrir definições". Um código `campovivo:parcela:P01` (P01 a P04) abre o estado 22b com os dados da parcela lida; qualquer outro conteúdo abre o 22c. As leituras ficam bloqueadas até "Ler outro código" ou "Tentar novamente", e a lanterna usa `enableTorch`. As props `estado` do `App.tsx` continuam a definir o estado inicial das pré-visualizações. Para testar no telemóvel, gere um QR com o texto `campovivo:parcela:P03` (por exemplo, num gerador de QR offline) e aponte a câmara com o Expo Go. O texto de permissão está configurado no plugin `expo-camera` do `app.json`; o Expo Go usa o seu próprio texto, e o do `app.json` só se aplica a builds próprias.
+**Câmara (ecrã 22).** `LerCodigoQrScreen` usa `CameraView` do `expo-camera` só para códigos QR, com `useCameraPermissions`. O estado 22a pede a permissão real; a recusa mostra "Permitir acesso à câmara" e a recusa definitiva mostra "Abrir definições". Um código `campovivo:parcela:P01` (P01 a P04) abre o estado 22b com os dados da parcela lida; qualquer outro conteúdo abre o 22c. As leituras ficam bloqueadas até "Ler outro código" ou "Tentar novamente", e a lanterna usa `enableTorch`. A prop `estado` de `LerCodigoQrScreen` define o estado inicial das pré-visualizações. Para testar no telemóvel, gere um QR com o texto `campovivo:parcela:P03` (por exemplo, num gerador de QR offline) e aponte a câmara com o Expo Go. O texto de permissão está configurado no plugin `expo-camera` do `app.json`; o Expo Go usa o seu próprio texto, e o do `app.json` só se aplica a builds próprias.
 
 **Código manual (ecrã 22).** Sem câmara, toque em "Código manual": o campo vem preenchido com `P01` para testes (aceita `P01` a `P04`). "Confirmar código" mostra a parcela como numa leitura.
 

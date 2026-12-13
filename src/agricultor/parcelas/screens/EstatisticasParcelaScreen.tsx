@@ -6,6 +6,9 @@ import { Card } from '../../../components/Card';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { colors, space } from '../../../theme';
 import { CamposScreen } from '../../campos/components/CamposScreen';
+import { useCampos } from '../../campos/hooks/useCampos';
+import { useParcelas } from '../hooks/useParcelas';
+import { p01, quintaDaVeiga } from '../constants/demonstracao';
 import { AbasParcela, Filtros } from '../components/ControlesParcela';
 import { MedicaoParcela } from '../components/CartoesParcela';
 import { ParcelaIcon } from '../components/ParcelaIcon';
@@ -28,14 +31,16 @@ const etapas = [
 
 const corHumidade = '#096D99';
 
-export function EstatisticasParcelaScreen() {
+export function EstatisticasParcelaScreen({ campoId = quintaDaVeiga.id, parcelaId = p01.id }: { campoId?: string; parcelaId?: string }) {
+  const campo = useCampos().campos.find(item => item.id === campoId);
+  const parcela = useParcelas().parcelasLocais.find(item => item.id === parcelaId);
   const [periodo, setPeriodo] = useState<Periodo>('7 dias');
   const { intervalo, rotulos, valores } = series[periodo];
   const media = Math.round(valores.reduce((soma, leitura) => soma + leitura, 0) / valores.length);
 
   return (
-    <CamposScreen title="Estatísticas" subtitle="P01 · Batatas · Quinta da Veiga" detalhe>
-      <AbasParcela selecionada="Sensores" />
+    <CamposScreen title="Estatísticas" subtitle={`${parcelaId} · ${parcela?.nome ?? p01.nome} · ${campo?.nome ?? quintaDaVeiga.nome}`} detalhe>
+      <AbasParcela selecionada="Sensores" campoId={campoId} parcelaId={parcelaId} />
       <View style={styles.between}><AppText variant="subtitle" style={styles.grow}>Sensores e crescimento</AppText><StatusBadge label="Dados simulados" tone="info" /></View>
       <Filtros opcoes={periodos} selecionado={periodo} selecionar={setPeriodo} />
       <Card style={styles.card}>

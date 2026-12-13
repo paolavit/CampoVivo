@@ -9,6 +9,7 @@ export function PainelCampo({ title, children, fechar }: { title: string; childr
   return (
     <Modal transparent animationType="none" onRequestClose={fechar} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
+        <Pressable accessibilityLabel="Cancelar painel" accessibilityRole="button" onPress={fechar} style={StyleSheet.absoluteFill} />
         <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.sheet} accessibilityViewIsModal>
           <View style={styles.handle} />
           <View style={styles.heading}>

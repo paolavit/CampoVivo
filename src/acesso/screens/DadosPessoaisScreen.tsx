@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '../../components/AppText';
@@ -17,6 +18,7 @@ import type { ErrosFormulario } from '../types/ErrosFormulario';
 import { validarDadosPessoais } from '../validators/validarDadosPessoais';
 
 export function DadosPessoaisScreen() {
+  const navegacao = useNavegacao();
   const [form, setForm] = useState<DadosPessoaisDTO>({ nomeCompleto: '', email: '', telemovel: '', palavraPasse: '' });
   const [erros, setErros] = useState<ErrosFormulario<DadosPessoaisDTO>>({});
   const { registrarDTO } = useAcesso();
@@ -27,6 +29,7 @@ export function DadosPessoaisScreen() {
     if (Object.keys(errors).length)
       return;
     registrarDTO('dadosPessoais', { nomeCompleto: form.nomeCompleto.trim(), email: form.email.trim(), telemovel: form.telemovel.trim(), palavraPasse: form.palavraPasse });
+    navegacao.abrir({ nome: 'empresa' });
   }
   return <AcessoScreen title="Criar conta" subtitle="Comece pelos seus dados pessoais" back>
     <CadastroProgress step={1} /><AppText color={colors.secondary}>Uma conta de agricultor para gerir a sua empresa e os seus campos.</AppText>
@@ -36,7 +39,7 @@ export function DadosPessoaisScreen() {
     <View style={s.help}><PasswordField value={form.palavraPasse} onChangeText={change('palavraPasse')} error={erros.palavraPasse} /><AppText variant="caption" color={colors.secondary}>Use pelo menos 8 caracteres, letras e números.</AppText></View>
     <AcessoNotice tone="success">Os dados da empresa são introduzidos no passo seguinte.</AcessoNotice>
     <Button label="Continuar para a empresa" icon={<Icon name="arrow" />} onPress={submit} />
-    <LocalLink onPress={() => {}}>Já tem conta? Entrar</LocalLink>
+    <LocalLink onPress={() => navegacao.substituir({ nome: 'entrar' })}>Já tem conta? Entrar</LocalLink>
   </AcessoScreen>;
 }
 const s = StyleSheet.create({

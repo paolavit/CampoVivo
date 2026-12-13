@@ -1,5 +1,6 @@
+import { useNavegacao, type Aba } from '../../../navegacao/NavegacaoContext';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '../../../components/AppText';
 import { colors, control, space } from '../../../theme';
@@ -18,18 +19,21 @@ type Props = {
   subtitle: string;
   children: ReactNode;
   detalhe?: boolean;
+  onVoltar?: () => void;
+  onOpcoes?: () => void;
   aba?: 'Campos' | 'Mapa';
 };
 
-export function CamposScreen({ title, subtitle, children, detalhe, aba }: Props) {
+export function CamposScreen({ title, subtitle, children, detalhe, aba, onVoltar, onOpcoes }: Props) {
+  const { voltar, abrirAba } = useNavegacao();
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" backgroundColor={colors.primaryDark} />
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
         {detalhe && (
           <View style={styles.headerActions}>
-            <View accessible accessibilityLabel="Voltar" accessibilityRole="button" accessibilityState={{ disabled: true }} style={styles.target}><CampoIcon name="voltar" /></View>
-            <View accessible accessibilityLabel="Mais opções" accessibilityRole="button" accessibilityState={{ disabled: true }} style={styles.target}><CampoIcon name="opcoes" /></View>
+            <Pressable accessibilityLabel="Voltar" accessibilityRole="button" onPress={onVoltar ?? voltar} style={styles.target}><CampoIcon name="voltar" /></Pressable>
+            <Pressable accessibilityLabel="Mais opções" accessibilityRole="button" disabled={!onOpcoes} onPress={onOpcoes} style={styles.target}><CampoIcon name="opcoes" /></Pressable>
           </View>
         )}
         <AppText variant="title" color={colors.surface} accessibilityRole="header">{title}</AppText>
@@ -46,10 +50,10 @@ export function CamposScreen({ title, subtitle, children, detalhe, aba }: Props)
             {abas.map(({ texto, icon, ativo }) => {
               const selecionada = aba === texto;
               return (
-                <View key={texto} accessible accessibilityRole="tab" accessibilityLabel={texto} accessibilityState={{ selected: selecionada, disabled: !selecionada }} style={styles.tab}>
+                <Pressable key={texto} accessibilityRole="tab" accessibilityLabel={texto} accessibilityState={{ selected: selecionada }} onPress={() => abrirAba(texto.toLowerCase() as Aba)} style={styles.tab}>
                   <View style={[styles.tabIcon, selecionada && styles.tabIconActive]}><CampoIcon name={selecionada ? ativo : icon} /></View>
                   <AppText variant="caption" color={selecionada ? colors.primaryDark : colors.secondary}>{texto}</AppText>
-                </View>
+                </Pressable>
               );
             })}
           </SafeAreaView>

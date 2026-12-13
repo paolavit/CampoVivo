@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '../../../components/AppText';
@@ -10,7 +11,7 @@ import { CamposScreen } from '../../campos/components/CamposScreen';
 import { PainelCampo } from '../../campos/components/PainelCampo';
 import { SeletorParcela } from '../components/ControlesParcela';
 import { ParcelaIcon } from '../components/ParcelaIcon';
-import { p01, parcelas, quintaDaVeiga, tiposCultivo } from '../constants/demonstracao';
+import { p01, quintaDaVeiga, tiposCultivo } from '../constants/demonstracao';
 import type { EstadoCrescimento, EstadoSaude } from '../dtos/CriarPlantacaoDTO';
 import { useParcelas } from '../hooks/useParcelas';
 import { validarPlantacao, type ErrosPlantacao, type FormularioPlantacao } from '../validators/validarPlantacao';
@@ -34,20 +35,25 @@ const opcoesTipos = tiposCultivo.map(tipo => ({ valor: tipo.id, label: tipo.nome
 
 type Acao = 'arquivarPlantacao' | 'eliminarPlantacao';
 
-export function EditarPlantacaoScreen({ criar = false }: { criar?: boolean }) {
-  const [form, setForm] = useState<FormularioPlantacao>(formulario);
+export function EditarPlantacaoScreen({ criar = false, campoId = quintaDaVeiga.id, parcelaId = p01.id }: { criar?: boolean; campoId?: string; parcelaId?: string }) {
+  const navegacao = useNavegacao();
+  const [form, setForm] = useState<FormularioPlantacao>(criar
+    ? { parcelaId, tipoCultivoId: '', dataPlantacao: '', previsaoColheita: '', estadoCrescimento: '', estadoSaude: '', notas: '' }
+    : { ...formulario, parcelaId });
   const [erros, setErros] = useState<ErrosPlantacao>({});
   const [acao, setAcao] = useState<Acao>();
-  const { registrarDTO } = useParcelas();
+  const { registrarDTO, parcelasLocais, atualizarPlantacao } = useParcelas();
+  const parcelas = parcelasLocais.filter(item => item.campoId === campoId && !item.eliminada);
+  const original = parcelas.find(item => item.id === parcelaId);
   const parcela = parcelas.find(item => item.id === form.parcelaId);
-  const parcelaDaAcao = criar ? parcela : p01;
-  const ocupada = Boolean(parcela?.plantacaoId && (criar || parcela.plantacaoId !== p01.plantacaoId));
+  const parcelaDaAcao = criar ? parcela : original;
+  const ocupada = Boolean(parcela?.plantacaoId && (criar || parcela.plantacaoId !== original?.plantacaoId));
   const erroOcupada = ocupada ? `A parcela ${form.parcelaId} já tem uma plantação ativa (${parcela?.nome}). Arquive ou elimine a plantação atual antes de criar outra.` : undefined;
   const rotuloAcao = acao === 'arquivarPlantacao' ? 'Arquivar' : 'Eliminar';
 
   const opcoesParcelas = parcelas.map(item => ({
     valor: item.id,
-    label: item.plantacaoId && (criar || item.id !== p01.id)
+    label: item.plantacaoId && (criar || item.id !== parcelaId)
       ? `${item.id} · ${item.nome} (ocupada)`
       : `${item.id} · ${item.id === p01.id ? quintaDaVeiga.nome : item.nome}`,
   }));
@@ -58,21 +64,28 @@ export function EditarPlantacaoScreen({ criar = false }: { criar?: boolean }) {
   }
 
   function guardar() {
-    const resultado = validarPlantacao(form, { parcelas, tipos: tiposCultivo, plantacaoId: criar ? undefined : p01.plantacaoId });
+    const resultado = validarPlantacao(form, { parcelas, tipos: tiposCultivo, plantacaoId: criar ? undefined : original?.plantacaoId });
     if ('erros' in resultado) {
       setErros(resultado.erros);
       return;
     }
 
     setErros({});
-    if (criar) registrarDTO('criarPlantacao', resultado.dto);
-    else registrarDTO('editarPlantacao', { ...resultado.dto, plantacaoId: p01.plantacaoId });
+    if (criar) {
+      registrarDTO('criarPlantacao', resultado.dto);
+      atualizarPlantacao(resultado.dto.parcelaId, `plantacao-${resultado.dto.parcelaId}`);
+    } else if (original?.plantacaoId) {
+      registrarDTO('editarPlantacao', { ...resultado.dto, plantacaoId: original.plantacaoId });
+    }
+    navegacao.voltar();
   }
 
   function confirmarAcao() {
     if (!acao || !parcelaDaAcao?.plantacaoId) return;
     registrarDTO(acao, { plantacaoId: parcelaDaAcao.plantacaoId });
+    atualizarPlantacao(parcelaDaAcao.id);
     setAcao(undefined);
+    navegacao.voltar();
   }
 
   return (

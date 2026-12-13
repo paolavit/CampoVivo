@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '../../components/AppText';
@@ -8,11 +9,14 @@ import { AgricultorScreen } from '../components/AgricultorScreen';
 import { Filtros } from '../components/Filtros';
 import { Icon } from '../components/Icon';
 import { TarefaCard } from '../components/TarefaCard';
-import { catalogo, empresa, hojeDemonstracao, tarefas } from '../constants/demonstracao';
+import { useAgricultor } from '../hooks/useAgricultor';
+import { catalogo, empresa, hojeDemonstracao } from '../constants/demonstracao';
 import { estados } from '../constants/opcoes';
 import type { EstadoTarefa } from '../types/DadosAgricultor';
 
 export function TarefasScreen() {
+  const navegacao = useNavegacao();
+  const { tarefasDaEmpresa: tarefas, operadores } = useAgricultor();
   const [estado, setEstado] = useState<EstadoTarefa>('pendente');
   const visiveis = tarefas.filter(t => t.estado === estado).sort((a, b) => `${a.data} ${a.hora}`.localeCompare(`${b.data} ${b.hora}`));
   const datas = [...new Set(visiveis.map(t => t.data))];
@@ -32,11 +36,11 @@ export function TarefasScreen() {
       <View style={styles.row}><AppText variant="subtitle" style={styles.grow}>{rotuloData(data)}</AppText>{index === 0 && <AppText variant="caption" color={colors.primaryMain}>Por prazo</AppText>}</View>
       {visiveis.filter(t => t.data === data).map(t => <TarefaCard key={t.id} tarefa={t}
         campo={catalogo.campos.find(c => c.id === t.campoId)?.nome || ''}
-        operador={catalogo.operadores.find(o => o.id === t.operadorId)?.nome || ''}
+        operador={operadores.find(o => o.id === t.operadorId)?.nome || ''}
         prazo={`${data === hojeDemonstracao ? 'Hoje' : rotuloData(data)}, ${t.hora}`} />)}
     </View>)}
     {visiveis.length === 0 && <AppText color={colors.secondary}>Não existem tarefas neste estado.</AppText>}
-    <Button label="Nova tarefa" icon={<Icon name="plus" color={colors.surface} />} onPress={() => {}} />
+    <Button label="Nova tarefa" icon={<Icon name="plus" color={colors.surface} />} onPress={() => navegacao.abrir({ nome: 'criarTarefa' })} />
     <AppText variant="caption" color={colors.secondary} style={styles.center}>Tarefas atribuídas apenas a operadores da sua empresa.</AppText>
   </AgricultorScreen>;
 }

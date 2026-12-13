@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
@@ -8,7 +9,9 @@ import { colors, control, radius, space } from '../../../theme';
 import { CampoIcon, type CampoIconName } from '../components/CampoIcon';
 import { CamposScreen } from '../components/CamposScreen';
 import { FiltrosCampos, PesquisaCampos } from '../components/PesquisaCampos';
-import { camposDemonstracao, empresaDemonstracao, filtrarCampos, quintaDaVeiga, resumoCampo, type FiltroCampo } from '../constants/demonstracao';
+import { empresaDemonstracao, filtrarCampos, quintaDaVeiga, resumoCampo, type FiltroCampo } from '../constants/demonstracao';
+
+import { useCampos } from '../hooks/useCampos';
 
 const locais = [
   { nome: 'VINHAIS', x: 16, y: 26 },
@@ -17,13 +20,15 @@ const locais = [
 ];
 
 export function MapaGlobalScreen() {
+  const navegacao = useNavegacao();
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<FiltroCampo>('todos');
   const [filtrosVisiveis, setFiltrosVisiveis] = useState(true);
   const [campoId, setCampoId] = useState<string>(quintaDaVeiga.id);
   const [zoom, setZoom] = useState(1);
   const [largura, setLargura] = useState(0);
-  const campos = filtrarCampos(busca, filtro);
+  const { campos: todos } = useCampos();
+  const campos = filtrarCampos(busca, filtro, todos);
   const selecionado = campos.find(campo => campo.id === campoId) ?? campos[0];
   const escala = largura / 350;
 
@@ -33,7 +38,7 @@ export function MapaGlobalScreen() {
   }
 
   return (
-    <CamposScreen title="Mapa global" subtitle={`${empresaDemonstracao} · Todos os ${camposDemonstracao.length} campos`} aba="Mapa">
+    <CamposScreen title="Mapa global" subtitle={`${empresaDemonstracao} · Todos os ${todos.length} campos`} aba="Mapa">
       <PesquisaCampos valor={busca} onChange={setBusca} placeholder="Pesquisar campos" filtrosVisiveis={filtrosVisiveis} alternarFiltros={() => setFiltrosVisiveis(atual => !atual)} />
       {filtrosVisiveis && <FiltrosCampos filtro={filtro} onChange={setFiltro} />}
       <View style={styles.map} onLayout={event => setLargura(event.nativeEvent.layout.width)}>
@@ -48,6 +53,7 @@ export function MapaGlobalScreen() {
             <AppText key={nome} variant="caption" color={colors.secondary} style={[styles.positioned, { left: x * escala, top: y }]}>{nome}</AppText>
           ))}
           {largura > 0 && campos.map(campo => {
+            if (!campo.marcador) return null;
             const ativo = selecionado?.id === campo.id;
             return (
               <Pressable key={campo.id} accessibilityRole="button" accessibilityLabel={campo.nome} accessibilityState={{ selected: ativo }} onPress={() => setCampoId(campo.id)} style={[styles.marker, ativo && styles.activeMarker, { left: campo.marcador.x * escala, top: campo.marcador.y }]}>
@@ -71,12 +77,12 @@ export function MapaGlobalScreen() {
             <StatusBadge label={selecionado.alerta ? 'Rega pendente' : 'Ativo'} tone={selecionado.alerta ? 'warning' : 'success'} />
           </View>
           <AppText color={colors.secondary}>{resumoCampo(selecionado)}</AppText>
-          <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} style={[styles.row, styles.link]}>
+          <Pressable accessibilityRole="button" onPress={() => navegacao.abrir({ nome: 'campo', campoId: selecionado.id })} style={[styles.row, styles.link]}>
             <AppText variant="action">Abrir dashboard do campo</AppText><CampoIcon name="seta" />
-          </View>
+          </Pressable>
         </Card>
       ) : <AppText color={colors.secondary}>Nenhum campo corresponde à pesquisa.</AppText>}
-      <AppText variant="caption" color={colors.secondary}>27,4 ha no total · Apenas campos da sua empresa</AppText>
+      <AppText variant="caption" color={colors.secondary}>{todos.reduce((total, campo) => total + campo.area, 0).toFixed(1).replace('.', ',')} ha no total · Apenas campos da sua empresa</AppText>
     </CamposScreen>
   );
 }

@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '../../components/AppText';
@@ -15,6 +16,7 @@ import type { ErrosFormulario } from '../types/ErrosFormulario';
 import { validarEmpresa } from '../validators/validarEmpresa';
 
 export function EmpresaScreen() {
+  const navegacao = useNavegacao();
   const [form, setForm] = useState<EmpresaDTO>({ nomeEmpresa: '', nif: '', morada: '', codigoPostal: '', localidade: '', localizacao: '', aceitouTermos: false });
   const [erros, setErros] = useState<ErrosFormulario<EmpresaDTO>>({});
   const { registrarDTO } = useAcesso();
@@ -25,6 +27,7 @@ export function EmpresaScreen() {
     if (Object.keys(errors).length)
       return;
     registrarDTO('empresa', { nomeEmpresa: form.nomeEmpresa.trim(), nif: form.nif.replace(/\s/g, ''), morada: form.morada.trim(), codigoPostal: form.codigoPostal.trim(), localidade: form.localidade.trim(), localizacao: form.localizacao.trim(), aceitouTermos: form.aceitouTermos });
+    navegacao.abrir({ nome: 'contaCriada' });
   }
   return <AcessoScreen title="A sua empresa" subtitle="Dados fiscais e localização" back>
     <CadastroProgress step={2} />
@@ -39,7 +42,7 @@ export function EmpresaScreen() {
     </Pressable>
     {erros.aceitouTermos && <AppText variant="caption" color={colors.dangerText} accessibilityLiveRegion="polite">{erros.aceitouTermos}</AppText>}
     <Button label="Criar conta de agricultor" icon={<Icon name="check" />} onPress={submit} />
-    <LocalLink onPress={() => {}}>Dados pessoais: prévia independente · Voltar para rever</LocalLink>
+    <LocalLink onPress={navegacao.voltar}>Voltar aos dados pessoais</LocalLink>
   </AcessoScreen>;
 }
 const s = StyleSheet.create({

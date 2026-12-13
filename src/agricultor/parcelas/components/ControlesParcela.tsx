@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '../../../components/AppText';
 import { colors, control, radius, space, typography } from '../../../theme';
+import { useNavegacao } from '../../../navegacao/NavegacaoContext';
 import { ParcelaIcon } from './ParcelaIcon';
 
 export function PesquisaParcela({ label, valor, alterar, filtrosVisiveis, alternarFiltros }: {
@@ -41,15 +42,20 @@ export function Filtros<T extends string>({ opcoes, selecionado, selecionar }: {
   );
 }
 
-export function AbasParcela({ selecionada }: { selecionada: 'Visão geral' | 'Sensores' | 'Histórico' }) {
+const rotasAbas = { 'Visão geral': 'parcela', Sensores: 'estatisticas', Histórico: 'historico' } as const;
+
+export function AbasParcela({ selecionada, campoId, parcelaId }: {
+  selecionada: keyof typeof rotasAbas; campoId: string; parcelaId: string;
+}) {
+  const { substituir } = useNavegacao();
   return (
     <View style={styles.tabRow}>
       {(['Visão geral', 'Sensores', 'Histórico'] as const).map(aba => {
         const ativa = selecionada === aba;
         return (
-          <View key={aba} accessible accessibilityRole="tab" accessibilityLabel={aba} accessibilityState={{ selected: ativa, disabled: !ativa }} style={[styles.tab, ativa && styles.activeTab]}>
+          <Pressable key={aba} accessibilityRole="tab" accessibilityLabel={aba} accessibilityState={{ selected: ativa }} onPress={() => { if (!ativa) substituir({ nome: rotasAbas[aba], campoId, parcelaId }); }} style={[styles.tab, ativa && styles.activeTab]}>
             <AppText variant={ativa ? 'action' : 'body'} color={ativa ? colors.primaryDark : colors.secondary} style={styles.center}>{aba}</AppText>
-          </View>
+          </Pressable>
         );
       })}
     </View>

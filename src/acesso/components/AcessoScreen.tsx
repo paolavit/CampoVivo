@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,12 +14,13 @@ export function AcessoScreen({ title, subtitle, back = false, children, footer, 
   footer?: ReactNode;
   light?: boolean;
 }) {
+  const { voltar } = useNavegacao();
   return <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
     <StatusBar barStyle={light ? 'dark-content' : 'light-content'} backgroundColor={light ? colors.background : colors.primaryDark} />
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {title ? <SafeAreaView edges={['top']} style={styles.header}>
-          {back && <Pressable accessibilityRole="button" accessibilityLabel="Voltar" style={styles.back}><Icon name="back" /></Pressable>}
+          {back && <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={voltar} style={styles.back}><Icon name="back" /></Pressable>}
           <AppText variant="title" color={colors.surface}>{title}</AppText>
           <AppText variant="caption" color="#D9E9DA">{subtitle}</AppText>
         </SafeAreaView> : light ? <SafeAreaView edges={['top']} /> : null}

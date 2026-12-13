@@ -7,19 +7,27 @@ export const camposDemonstracao = [
 ] as const;
 
 export const quintaDaVeiga = camposDemonstracao[0];
-export type CampoDemonstracao = typeof camposDemonstracao[number];
+export type Campo = {
+  id: string;
+  nome: string;
+  localidade: string;
+  area: number;
+  parcelas: number;
+  alerta: boolean;
+  marcador?: { x: number; y: number };
+};
 export type FiltroCampo = 'todos' | 'ativos' | 'alertas';
 
-export function filtrarCampos(busca: string, filtro: FiltroCampo) {
+export function filtrarCampos(busca: string, filtro: FiltroCampo, campos: readonly Campo[] = camposDemonstracao) {
   const normalizar = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const termo = normalizar(busca.trim());
 
-  return camposDemonstracao.filter(campo => {
+  return campos.filter(campo => {
     const correspondeAoFiltro = filtro === 'todos' || campo.alerta === (filtro === 'alertas');
     return correspondeAoFiltro && normalizar(`${campo.nome} ${campo.localidade}`).includes(termo);
   });
 }
 
-export function resumoCampo(campo: CampoDemonstracao) {
+export function resumoCampo(campo: Campo) {
   return `${campo.localidade} · ${String(campo.area).replace('.', ',')} ha · ${campo.parcelas} parcelas`;
 }

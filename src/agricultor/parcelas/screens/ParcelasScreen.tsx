@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../../navegacao/NavegacaoContext';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '../../../components/AppText';
@@ -9,14 +10,20 @@ import { colors, control, radius, space } from '../../../theme';
 import { CamposScreen } from '../../campos/components/CamposScreen';
 import { Filtros, PesquisaParcela } from '../components/ControlesParcela';
 import { ParcelaIcon } from '../components/ParcelaIcon';
-import { empresaDemonstracao, hectares, p01, parcelas, quintaDaVeiga } from '../constants/demonstracao';
+import { useCampos } from '../../campos/hooks/useCampos';
+import { useParcelas } from '../hooks/useParcelas';
+import { empresaDemonstracao, hectares, p01, quintaDaVeiga } from '../constants/demonstracao';
 import { normalizarPesquisa } from '../validators/normalizarPesquisa';
 
 const filtros = ['Todas', 'Cultivadas', 'Livres'] as const;
 
-export function ParcelasScreen({ eliminada = false }: { eliminada?: boolean }) {
+export function ParcelasScreen({ eliminada = false, eliminadaId, campoId = quintaDaVeiga.id }: { eliminada?: boolean; eliminadaId?: string; campoId?: string }) {
+  const navegacao = useNavegacao();
   const [p01Oculta, setP01Oculta] = useState(eliminada);
-  const [aviso, setAviso] = useState(eliminada);
+  const [aviso, setAviso] = useState(Boolean(eliminadaId || eliminada));
+  const { campos } = useCampos();
+  const { parcelasLocais, restaurarParcela } = useParcelas();
+  const campo = campos.find(item => item.id === campoId) ?? quintaDaVeiga;
   const [busca, setBusca] = useState('');
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [filtro, setFiltro] = useState<(typeof filtros)[number]>('Todas');
@@ -28,24 +35,26 @@ export function ParcelasScreen({ eliminada = false }: { eliminada?: boolean }) {
   }, [aviso]);
 
   const termo = normalizarPesquisa(busca);
-  const visiveis = parcelas.filter(parcela => (
+  const visiveis = parcelasLocais.filter(parcela => (
+    parcela.campoId === campoId && !parcela.eliminada &&
     (!p01Oculta || parcela.id !== p01.id)
     && (filtro === 'Todas' || Boolean(parcela.plantacaoId) === (filtro === 'Cultivadas'))
     && normalizarPesquisa(`${parcela.id} ${parcela.nome}`).includes(termo)
   ));
 
   function anular() {
+    if (eliminadaId) restaurarParcela(eliminadaId);
     setP01Oculta(false);
     setAviso(false);
   }
 
   return (
-    <CamposScreen title="Parcelas" subtitle={`${quintaDaVeiga.nome} · ${hectares(p01Oculta ? quintaDaVeiga.area - p01.area : quintaDaVeiga.area)} · ${empresaDemonstracao}`} detalhe>
+    <CamposScreen title="Parcelas" subtitle={`${campo.nome} · ${hectares(campo.area)} · ${empresaDemonstracao}`} detalhe>
       <PesquisaParcela label="Pesquisar parcela ou cultivo" valor={busca} alterar={setBusca} filtrosVisiveis={mostrarFiltros} alternarFiltros={() => setMostrarFiltros(atual => !atual)} />
       {aviso && (
         <View style={styles.toast} accessibilityLiveRegion="polite">
           <ParcelaIcon name="eliminada" />
-          <AppText variant="action" color={colors.surface} style={styles.grow}>Parcela P01 eliminada</AppText>
+          <AppText variant="action" color={colors.surface} style={styles.grow}>Parcela {eliminadaId ?? p01.id} eliminada</AppText>
           <Pressable accessibilityRole="button" onPress={anular} style={styles.undo}>
             <AppText variant="action" color={colors.surface}>Anular</AppText>
           </Pressable>
@@ -53,7 +62,8 @@ export function ParcelasScreen({ eliminada = false }: { eliminada?: boolean }) {
       )}
       {mostrarFiltros && <Filtros opcoes={filtros} selecionado={filtro} selecionar={setFiltro} />}
       {visiveis.map(parcela => (
-        <Card key={parcela.id} style={[styles.card, !parcela.plantacaoId && styles.livre]}>
+        <Pressable key={parcela.id} accessibilityRole="button" onPress={() => navegacao.abrir({ nome: 'parcela', campoId, parcelaId: parcela.id })}>
+        <Card style={[styles.card, !parcela.plantacaoId && styles.livre]}>
           <View style={styles.row}>
             <ParcelaIcon name={parcela.plantacaoId ? 'cultivada' : 'livre'} />
             <AppText variant="subtitle" style={styles.grow}>{parcela.id} · {parcela.nome}</AppText>
@@ -63,9 +73,10 @@ export function ParcelasScreen({ eliminada = false }: { eliminada?: boolean }) {
             <StatusBadge label={parcela.status} tone={parcela.id === 'P03' ? 'warning' : parcela.plantacaoId ? 'success' : 'neutral'} />
           </View>
         </Card>
+        </Pressable>
       ))}
       {!visiveis.length && <AppText color={colors.secondary}>Nenhuma parcela corresponde à pesquisa.</AppText>}
-      <Button label="Nova parcela" icon={<ParcelaIcon name="adicionar" />} />
+      <Button label="Nova parcela" onPress={() => navegacao.abrir({ nome: 'editarParcela', campoId, criar: true })} icon={<ParcelaIcon name="adicionar" />} />
       <Notice tone="success" textVariant="caption" icon={<ParcelaIcon name="info" />}>Cada parcela tem um código QR e apenas uma plantação ativa.</Notice>
     </CamposScreen>
   );

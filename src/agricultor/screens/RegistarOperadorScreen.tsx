@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '../../components/AppText';
@@ -18,6 +19,7 @@ import type { RegistarOperadorFormulario } from '../types/RegistarOperadorFormul
 import { validarRegistarOperador } from '../validators/validarRegistarOperador';
 
 export function RegistarOperadorScreen() {
+  const navegacao = useNavegacao();
   const [form, setForm] = useState<RegistarOperadorFormulario>({ nomeCompleto: '', email: '', telemovel: '', palavraPasseInicial: '', confirmarPalavraPasse: '' });
   const [erros, setErros] = useState<ErrosFormulario<RegistarOperadorFormulario>>({});
   const { registrarDTO } = useAgricultor();
@@ -31,6 +33,7 @@ export function RegistarOperadorScreen() {
       email: form.email.trim(), telemovel: form.telemovel.trim(), palavraPasseInicial: form.palavraPasseInicial,
     };
     registrarDTO('registoOperador', dto);
+    navegacao.substituir({ nome: 'operadorRegistado' });
   }
   return <AgricultorScreen title="Registar operador" subtitle="Novo acesso à sua empresa" modal>
     <Card style={styles.fixed}><View style={styles.row}><View style={styles.column}><Dado label="Papel fixo" valor="Operador" /></View><View style={styles.column}><Dado label="Empresa fixa" valor={empresa.nome} /></View></View>

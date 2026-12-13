@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '../../components/AppText';
@@ -11,7 +12,7 @@ import { Filtros } from '../components/Filtros';
 import { Icon } from '../components/Icon';
 import { PessoaCard } from '../components/PessoaCard';
 import { SeletorModal } from '../components/SeletorModal';
-import { catalogo, empresa, tarefaDemonstracao, tarefaFormularioVazio } from '../constants/demonstracao';
+import { catalogo as catalogoDemonstracao, empresa, tarefaDemonstracao, tarefaFormularioVazio } from '../constants/demonstracao';
 import { acoes, ambitos, prioridades } from '../constants/opcoes';
 import type { CriarTarefaDTO } from '../dtos/CriarTarefaDTO';
 import { useAgricultor } from '../hooks/useAgricultor';
@@ -22,10 +23,12 @@ import { dataParaISO, validarCriarTarefa } from '../validators/validarCriarTaref
 type Seletor = 'campoId' | 'parcelaId' | 'plantacaoId' | 'prioridade';
 
 export function CriarTarefaScreen({ selecionarParcela = false }: { selecionarParcela?: boolean }) {
+  const navegacao = useNavegacao();
   const [form, setForm] = useState<CriarTarefaFormulario>(() => ({ ...(selecionarParcela ? tarefaDemonstracao : tarefaFormularioVazio) }));
   const [erros, setErros] = useState<ErrosFormulario<CriarTarefaFormulario>>({});
   const [seletor, setSeletor] = useState<Seletor | null>(selecionarParcela ? 'parcelaId' : null);
-  const { registrarDTO } = useAgricultor();
+  const { registrarDTO, operadores: operadoresDaEmpresa } = useAgricultor();
+  const catalogo = { ...catalogoDemonstracao, operadores: operadoresDaEmpresa };
   const campos = catalogo.campos.filter(c => c.empresaId === empresa.id);
   const parcelas = catalogo.parcelas.filter(p => p.campoId === form.campoId);
   const plantacoes = catalogo.plantacoes.filter(p => p.parcelaId === form.parcelaId);
@@ -63,6 +66,7 @@ export function CriarTarefaScreen({ selecionarParcela = false }: { selecionarPar
         ? { ...comum, ambito: 'parcela', parcelaId: form.parcelaId }
         : { ...comum, ambito: 'plantacao', parcelaId: form.parcelaId, plantacaoId: form.plantacaoId };
     registrarDTO('criacaoTarefa', dto);
+    navegacao.substituir({ nome: 'tarefaAtribuida' });
   }
   const opcoesSeletor = seletor === 'campoId' ? campos.map(c => ({ value: c.id, label: c.nome }))
     : seletor === 'parcelaId' ? parcelas.map(p => ({ value: p.id, label: p.nome, descricao: p.descricao }))

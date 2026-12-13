@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '../../components/AppText';
@@ -10,6 +11,7 @@ import { agricultora, empresa, hojeDemonstracao } from '../constants/demonstraca
 import { useAgricultor } from '../hooks/useAgricultor';
 
 export function NotificacoesScreen() {
+  const navegacao = useNavegacao();
   const [filtro, setFiltro] = useState<'todas' | 'naoLidas'>('todas');
   const { notificacoes, marcarComoLidas } = useAgricultor();
   const daEmpresa = notificacoes.filter(n => n.empresaId === empresa.id);
@@ -23,7 +25,10 @@ export function NotificacoesScreen() {
     </View>
     {datas.map((data, i) => <View style={styles.group} key={data}>
       {!(i === 0 && data === hojeDemonstracao) && <AppText variant="subtitle">{data === '2026-10-10' ? 'Ontem' : data}</AppText>}
-      {visiveis.filter(n => n.data === data).map(n => <NotificacaoCard key={n.id} notificacao={n} />)}
+      {visiveis.filter(n => n.data === data).map(n => <Pressable key={n.id} accessibilityRole="button" onPress={() => {
+        if (n.categoria === 'Alerta de sensor') navegacao.abrir({ nome: 'historico', campoId: 'quinta-da-veiga', parcelaId: 'P01' });
+        else navegacao.abrirAba('tarefas');
+      }}><NotificacaoCard notificacao={n} /></Pressable>)}
     </View>)}
     {visiveis.length === 0 && <AppText accessibilityLiveRegion="polite" color={colors.secondary}>Não existem notificações não lidas.</AppText>}
     <Notice tone="success">Esta caixa apresenta conclusões e alterações da sua empresa, para o perfil Agricultor.</Notice>

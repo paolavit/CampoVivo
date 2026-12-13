@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '../../components/AppText';
@@ -10,10 +11,12 @@ import { AgricultorScreen } from '../components/AgricultorScreen';
 import { Dado } from '../components/Dado';
 import { Icon } from '../components/Icon';
 import { PessoaCard } from '../components/PessoaCard';
-import { catalogo, empresa } from '../constants/demonstracao';
+import { useAgricultor } from '../hooks/useAgricultor';
+import { empresa } from '../constants/demonstracao';
 
 export function EquipaScreen() {
-  const operadores = catalogo.operadores.filter(o => o.empresaId === empresa.id);
+  const navegacao = useNavegacao();
+  const { operadores } = useAgricultor();
   const [pesquisa, setPesquisa] = useState('');
   const [selecionadoId, setSelecionadoId] = useState(operadores[0]?.id);
   const selecionado = operadores.find(o => o.id === selecionadoId);
@@ -29,7 +32,7 @@ export function EquipaScreen() {
         <Dado label="Email" valor={selecionado.email} /><Dado label="Telemóvel" valor={selecionado.telemovel} /><Dado label="Empresa" valor={empresa.nome} />
         <AppText variant="caption" color={colors.secondary}>{selecionado.resumo}</AppText>
       </Card></>}
-    <Button label="Registar operador" icon={<Icon name="userPlus" color={colors.surface} />} onPress={() => {}} />
+    <Button label="Registar operador" icon={<Icon name="userPlus" color={colors.surface} />} onPress={() => navegacao.abrir({ nome: 'registarOperador' })} />
     <AppText variant="caption" color={colors.secondary}>Os operadores só acedem às suas tarefas e às parcelas associadas.</AppText>
   </AgricultorScreen>;
 }

@@ -78,6 +78,9 @@ function context() {
 }
 function render(screen) { context(); return screen.render(); }
 context();
+const { NavegacaoContext } = load(path.join(root, '../navegacao/NavegacaoContext.tsx'));
+const rotas = [];
+contexts.set(NavegacaoContext, { abrir: rota => rotas.push(rota.nome), substituir: rota => rotas.push(rota.nome) });
 const { empresa, tarefaDemonstracao } = load(path.join(root, 'constants/demonstracao.ts'));
 const { CriarTarefaScreen } = load(path.join(root, 'screens/CriarTarefaScreen.tsx'));
 const tarefa = component(CriarTarefaScreen);
@@ -95,6 +98,7 @@ selectTask('Campo', 'quinta-veiga'); selectTask('Parcela associada', 'p01');
 find(render(tarefa), 'PessoaCard', 'nome', 'João Martins').onPress();
 find(render(tarefa), 'Button', 'label', 'Atribuir tarefa').onPress();
 let dto = context().ultimosDTOs.criacaoTarefa;
+assert.equal(rotas.at(-1), 'tarefaAtribuida');
 assert.equal(dto.titulo, 'Rega de teste'); assert.equal(dto.instrucoes, 'Verificar rega.');
 assert.equal(dto.data, '2024-02-29'); assert.equal(dto.hora, '16:00'); assert.equal(dto.empresaId, empresa.id);
 assert.equal(dto.ambito, 'parcela'); assert.equal(dto.parcelaId, 'p01'); assert.ok(!('plantacaoId' in dto));
@@ -144,6 +148,8 @@ for (const label of ['Palavra-passe inicial', 'Confirmar palavra-passe']) find(r
 find(render(registo), 'Button', 'label', 'Registar operador').onPress();
 const registado = context().ultimosDTOs.registoOperador;
 assert.equal(registado.nomeCompleto, 'Sofia Teste'); assert.equal(registado.email, 'sofia@example.com');
+assert.equal(rotas.at(-1), 'operadorRegistado');
+assert.ok(context().operadores.some(operador => operador.email === registado.email));
 assert.equal(registado.perfil, 'operador'); assert.equal(registado.palavraPasseInicial === senhaTeste, true);
 assert.ok(!('confirmarPalavraPasse' in registado));
 find(render(registo), 'PasswordField', 'label', 'Confirmar palavra-passe').onChangeText('diferente');
@@ -156,10 +162,14 @@ find(render(equipa), 'TextField', 'label', 'Pesquisar operador').onChangeText('M
 assert.equal(nodes(render(equipa), n => n.type?.name === 'PessoaCard').length, 1);
 find(render(equipa), 'PessoaCard', 'nome', 'Maria Lopes').onPress();
 assert.equal(find(render(equipa), 'Dado', 'label', 'Email').valor, 'maria@veigaverde.pt');
+find(render(equipa), 'Button', 'label', 'Registar operador').onPress();
+assert.equal(rotas.at(-1), 'registarOperador');
 
 const { TarefasScreen } = load(path.join(root, 'screens/TarefasScreen.tsx'));
 const lista = component(TarefasScreen);
-assert.equal(nodes(render(lista), n => n.type?.name === 'TarefaCard').length, 3);
+assert.equal(nodes(render(lista), n => n.type?.name === 'TarefaCard').length, 6);
+find(render(lista), 'Button', 'label', 'Nova tarefa').onPress();
+assert.equal(rotas.at(-1), 'criarTarefa');
 find(render(lista), 'Filtros', 'label', 'Estado das tarefas').onChange('emCurso');
 assert.equal(nodes(render(lista), n => n.type?.name === 'TarefaCard').length, 1);
 find(render(lista), 'Filtros', 'label', 'Estado das tarefas').onChange('concluida');

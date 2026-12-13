@@ -1,5 +1,8 @@
+import { useNavegacao } from '../../../navegacao/NavegacaoContext';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useParcelas } from '../../parcelas/hooks/useParcelas';
+import { useCampos } from '../hooks/useCampos';
 import { AppText } from '../../../components/AppText';
 import { Card } from '../../../components/Card';
 import { Notice } from '../../../components/Notice';
@@ -11,7 +14,16 @@ import { IndicadorCampo } from '../components/IndicadorCampo';
 import { MapaParcelas, parcelasMapa, type ParcelaMapa } from '../components/MapaParcelas';
 import { empresaDemonstracao, quintaDaVeiga } from '../constants/demonstracao';
 
-export function DetalheCampoScreen({ guardado = false }: { guardado?: boolean }) {
+export function DetalheCampoScreen({ guardado = false, campoId = quintaDaVeiga.id }: { guardado?: boolean; campoId?: string }) {
+  const navegacao = useNavegacao();
+  const { campos } = useCampos();
+  const { parcelasLocais } = useParcelas();
+  const campo = campos.find(item => item.id === campoId) ?? quintaDaVeiga;
+  const parcelasAtivas = parcelasLocais.filter(parcela => parcela.campoId === campoId && !parcela.eliminada);
+  const quantidade = campo.id === quintaDaVeiga.id || !campo.marcador ? parcelasAtivas.length : campo.parcelas;
+  const editar = () => navegacao.abrir({ nome: 'editarCampo', campoId });
+  const novaParcela = () => navegacao.abrir({ nome: 'editarParcela', campoId, criar: true });
+  const verParcelas = () => navegacao.abrir({ nome: 'parcelas', campoId });
   const [selecionada, setSelecionada] = useState<ParcelaMapa>(parcelasMapa[0]);
   const [avisoVisivel, setAvisoVisivel] = useState(guardado);
 
@@ -22,21 +34,22 @@ export function DetalheCampoScreen({ guardado = false }: { guardado?: boolean })
   }, [guardado]);
 
   return (
-    <CamposScreen title={quintaDaVeiga.nome} subtitle={`${empresaDemonstracao} · Bragança`} detalhe aba="Campos">
+    <CamposScreen title={campo.nome} subtitle={`${empresaDemonstracao} · ${campo.localidade}`} onOpcoes={editar} detalhe aba="Campos">
       {guardado && avisoVisivel && (
         <View style={styles.toast} accessibilityLiveRegion="polite" pointerEvents="none">
           <CampoIcon name="guardado" /><AppText variant="action" color={colors.surface}>Alterações ao campo guardadas</AppText>
         </View>
       )}
       <View style={styles.metrics}>
-        <MetricaCampo label="Área total" value="12,4 ha" />
-        <MetricaCampo label="Parcelas" value="4 parcelas" />
-        <MetricaCampo label="Cultivadas" value="3 de 4" />
+        <MetricaCampo label="Área total" value={`${String(campo.area).replace('.', ',')} ha`} />
+        <MetricaCampo label="Parcelas" value={`${quantidade} parcelas`} />
+        <MetricaCampo label="Cultivadas" value={`${parcelasAtivas.filter(parcela => parcela.plantacaoId).length} de ${quantidade}`} />
       </View>
       <View style={styles.row}>
         <AppText variant="subtitle">Mapa do campo</AppText>
-        <AppText variant="caption" color={colors.primaryMain} accessibilityRole="button" accessibilityState={{ disabled: true }}>Editar campo</AppText>
+        <AppText variant="caption" color={colors.primaryMain} accessibilityRole="button" onPress={editar}>Editar campo</AppText>
       </View>
+      {campo.id === quintaDaVeiga.id && <>
       <MapaParcelas selecionada={selecionada} onSelecionar={setSelecionada} />
       <View style={styles.badges}>
         <StatusBadge label="● Cultivada" tone="success" />
@@ -49,7 +62,7 @@ export function DetalheCampoScreen({ guardado = false }: { guardado?: boolean })
           <StatusBadge label={selecionada.status} tone={selecionada.id === 'P04' ? 'neutral' : 'success'} />
         </View>
         <AppText variant="caption" color={colors.primaryDark}>{selecionada.resumo}</AppText>
-        <LinkParcela title="Consultar parcela" description="Plantação, sensores e estatísticas" />
+        <LinkParcela title="Consultar parcela" description="Plantação, sensores e estatísticas" onPress={() => navegacao.abrir({ nome: 'parcela', campoId, parcelaId: selecionada.id })} />
       </Card>
       <View style={styles.metrics}>
         <IndicadorCampo icon="humidade" valor="42%" legenda="Humidade do solo" />
@@ -57,8 +70,9 @@ export function DetalheCampoScreen({ guardado = false }: { guardado?: boolean })
       </View>
       <Notice tone="warning" textVariant="caption" icon={<CampoIcon name="infoAlerta" />}>Rega de P01 hoje às 16:00 · João Martins</Notice>
       <AppText variant="caption" color={colors.secondary}>Leituras ilustrativas · Dados simulados</AppText>
-      <LinkParcela title="Ver todas as parcelas" description="P01 Batatas · P02 Cebolas · P03 Cenouras · P04 Livre" />
-      <View accessible accessibilityLabel="Adicionar parcela" accessibilityRole="button" accessibilityState={{ disabled: true }} style={styles.fab}><CampoIcon name="adicionarFlutuante" /></View>
+      </>}
+      <LinkParcela title="Ver todas as parcelas" description="Consultar parcelas do campo" onPress={verParcelas} />
+      <Pressable accessibilityLabel="Adicionar parcela" accessibilityRole="button" onPress={novaParcela} style={styles.fab}><CampoIcon name="adicionarFlutuante" /></Pressable>
     </CamposScreen>
   );
 }
@@ -67,15 +81,15 @@ function MetricaCampo({ label, value }: { label: string; value: string }) {
   return <View style={styles.metric}><AppText>{label}</AppText><AppText>{value}</AppText></View>;
 }
 
-function LinkParcela({ title, description }: { title: string; description: string }) {
+function LinkParcela({ title, description, onPress }: { title: string; description: string; onPress: () => void }) {
   return (
-    <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} style={[styles.row, styles.link]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.row, styles.link]}>
       <View style={styles.linkText}>
         <AppText variant="action">{title}</AppText>
         <AppText variant="caption" color={colors.secondary}>{description}</AppText>
       </View>
       <CampoIcon name="seta" />
-    </View>
+    </Pressable>
   );
 }
 

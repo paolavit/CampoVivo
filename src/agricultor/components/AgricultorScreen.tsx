@@ -1,3 +1,4 @@
+import { useNavegacao } from '../../navegacao/NavegacaoContext';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,13 +11,14 @@ export function AgricultorScreen({ title, subtitle, modal = false, back = false,
   title?: string; subtitle?: string; modal?: boolean; back?: boolean;
   aba?: AbaAgricultor; navegacao?: ReactNode; acaoCabecalho?: ReactNode; children: ReactNode;
 }) {
+  const { voltar } = useNavegacao();
   return <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.safe}>
     <StatusBar barStyle={title ? 'light-content' : 'dark-content'} backgroundColor={title ? colors.primaryDark : colors.background} />
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {title ? <SafeAreaView edges={['top']} style={styles.header}>
           {(modal || back) && <View style={styles.headerControls}>
-            <Pressable accessibilityRole="button" accessibilityLabel={modal ? 'Fechar' : 'Voltar'} style={styles.iconButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel={modal ? 'Fechar' : 'Voltar'} onPress={voltar} style={styles.iconButton}>
               <Icon name={modal ? 'close' : 'back'} color={colors.surface} />
             </Pressable>
             {modal && <View style={styles.handle} />}

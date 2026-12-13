@@ -5,6 +5,9 @@ import { Card } from '../../../components/Card';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { colors, space, type StatusTone } from '../../../theme';
 import { CamposScreen } from '../../campos/components/CamposScreen';
+import { useCampos } from '../../campos/hooks/useCampos';
+import { useParcelas } from '../hooks/useParcelas';
+import { p01, quintaDaVeiga } from '../constants/demonstracao';
 import { AbasParcela, Filtros } from '../components/ControlesParcela';
 
 const filtros = ['Tudo', 'Observações', 'Tarefas'] as const;
@@ -20,14 +23,17 @@ const historico = [
   ] },
 ] satisfies { mes: string; eventos: { tipo: string; titulo: string; descricao: string; data: string; filtro?: 'Observações' | 'Tarefas'; tom: StatusTone }[] }[];
 
-export function HistoricoParcelaScreen() {
+export function HistoricoParcelaScreen({ campoId = quintaDaVeiga.id, parcelaId = p01.id }: { campoId?: string; parcelaId?: string }) {
+  const campo = useCampos().campos.find(item => item.id === campoId);
+  const parcela = useParcelas().parcelasLocais.find(item => item.id === parcelaId);
   const [filtro, setFiltro] = useState<(typeof filtros)[number]>('Tudo');
 
   return (
-    <CamposScreen title="P01 · Batatas" subtitle="Quinta da Veiga · Histórico da parcela" detalhe>
-      <AbasParcela selecionada="Histórico" />
+    <CamposScreen title={`${parcelaId} · ${parcela?.nome ?? p01.nome}`} subtitle={`${campo?.nome ?? quintaDaVeiga.nome} · Histórico da parcela`} detalhe>
+      <AbasParcela selecionada="Histórico" campoId={campoId} parcelaId={parcelaId} />
       <Filtros opcoes={filtros} selecionado={filtro} selecionar={setFiltro} />
-      {historico.map(({ mes, eventos }) => {
+      {parcelaId !== p01.id && <AppText>Sem registos no histórico desta parcela.</AppText>}
+      {parcelaId === p01.id && historico.map(({ mes, eventos }) => {
         const visiveis = eventos.filter(evento => filtro === 'Tudo' || evento.filtro === filtro);
         if (!visiveis.length) return null;
         return (

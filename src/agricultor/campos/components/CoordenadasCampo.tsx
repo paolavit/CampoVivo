@@ -7,20 +7,24 @@ import { Notice } from '../../../components/Notice';
 import { TextField } from '../../../components/TextField';
 import { colors, radius, space } from '../../../theme';
 import type { Coordenada } from '../dtos/ConfirmarCoordenadasDTO';
-import { useCampos } from '../hooks/useCampos';
 import { validarCoordenadas } from '../validators/validarCoordenadas';
 import { CampoIcon } from './CampoIcon';
 import { PainelCampo } from './PainelCampo';
 
 const mapaBase = require('../../../assets/campos/mapaBase.png');
 
-export function CoordenadasCampo({ campoId, fechar }: { campoId: string; fechar: () => void }) {
-  const [valores, setValores] = useState(['', '', '']);
-  const { registrarDTO } = useCampos();
+export function CoordenadasCampo({ iniciais, confirmarPontos, fechar }: {
+  iniciais?: Coordenada[];
+  confirmarPontos: (pontos: Coordenada[]) => void;
+  fechar: () => void;
+}) {
+  const [valores, setValores] = useState(iniciais?.map(ponto => `${ponto.latitude}; ${ponto.longitude}`) ?? ['', '', '']);
   const { pontos, erros, erroArea, valido } = validarCoordenadas(valores);
 
   function confirmar() {
-    if (valido) registrarDTO('coordenadas', { campoId, pontos });
+    if (!valido) return;
+    confirmarPontos(pontos);
+    fechar();
   }
 
   return (

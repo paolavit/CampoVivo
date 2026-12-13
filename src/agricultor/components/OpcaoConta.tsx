@@ -4,8 +4,8 @@ import { colors } from '../../theme';
 import type { IconName } from '../assets/icons';
 import { Icon } from './Icon';
 
-export function OpcaoConta({ title, subtitle, icon }: { title: string; subtitle?: string; icon: IconName }) {
-  return <Pressable accessibilityRole="button" style={styles.row}>
+export function OpcaoConta({ title, subtitle, icon, onPress }: { title: string; subtitle?: string; icon: IconName; onPress?: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
     <View style={styles.text}><AppText variant="action">{title}</AppText>{!!subtitle && <AppText variant="caption" color={colors.secondary}>{subtitle}</AppText>}</View><Icon name={icon} />
   </Pressable>;
 }
